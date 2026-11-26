@@ -1,0 +1,21 @@
+[package]
+name = "craft-xar"
+description = "Bounded read-only inspection of a narrow classic XAR layout"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+craft-xml = { workspace = true }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+sha1 = "0.11"
+sha2 = "0.11"
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

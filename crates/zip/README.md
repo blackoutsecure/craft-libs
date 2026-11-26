@@ -52,6 +52,11 @@ keep their order (a stored `mimetype` goes first by being added first). Every en
 1980 timestamp, so equal input gives equal bytes. An entry of 2 GiB or more is written in the
 ZIP64 form. A repeated name is an error.
 
+For stored entries that should not be accumulated in memory, `SeekWriter` writes to a caller-owned
+`Write + Seek` output. `add_stored` streams an entry of an explicitly supplied size, checks that
+the input has exactly that size, and prevents finalization if any entry fails. The caller owns
+private staging, cleanup, and atomic publication.
+
 ## Strict preflight
 
 `preflight::preflight(bytes, limits)` checks the whole structure on the raw bytes without
@@ -61,6 +66,11 @@ single disk only, with limits on entries, directory bytes and name length. It is
 `zip` (it refuses archives with data before them and archives with two plausible end records),
 so `Archive::open` does not run it: a caller that wants nothing ambiguous to reach a ZIP reader
 calls it first.
+
+`preflight::preflight_seekable` checks classic ZIP end records and the central directory using a
+bounded tail read and at most 8 MiB of directory memory, without buffering a large archive. It
+rejects ZIP64. The reader must not change before indexing; duplicate names, overlapping entries,
+and actual decompression limits still require separate checks.
 
 `preflight::read_entry(reader, declared, max, &mut budget)` is the bounded read on any
 `std::io::Read`; `Budget` is a named limit with a running total.

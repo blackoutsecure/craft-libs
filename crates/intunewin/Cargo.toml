@@ -1,0 +1,29 @@
+[package]
+name = "craft-intunewin"
+description = "Experimental, bounded IntuneWin package writer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+craft-xml = { workspace = true }
+craft-zip = { workspace = true }
+aes = { version = "0.9", features = ["zeroize"] }
+base64 = "0.23"
+cbc = { version = "0.2", features = ["block-padding", "zeroize"] }
+getrandom = "0.3"
+hmac = { version = "0.13", features = ["zeroize"] }
+sha2 = "0.11"
+thiserror = { workspace = true }
+uuid = "1"
+zeroize = "1"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+
+[dev-dependencies]
+msi = "0.11.1"
+tempfile = "3"

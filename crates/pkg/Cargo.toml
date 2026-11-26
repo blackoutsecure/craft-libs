@@ -1,0 +1,21 @@
+[package]
+name = "craft-pkg"
+description = "Bounded read-only metadata inspection for a narrow macOS component package subset"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+craft-xar = { workspace = true }
+craft-xml = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+sha1 = "0.11"
+tempfile = "3"

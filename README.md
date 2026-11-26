@@ -54,6 +54,11 @@ See the [release notes](CHANGELOG.md) for included functionality and known limit
 
 ## Libraries
 
+- [`craft-intunewin`](crates/intunewin/README.md): experimental single-MSI package writer and
+  verifier; Intune compatibility is unvalidated and the format is not Microsoft-supported.
+- [`craft-udif`](crates/udif/README.md): experimental bounded UDIF metadata and sector reads; it
+  does not inspect filesystem contents or establish image integrity or trust.
+
 - [`craft-platform`](crates/platform/README.md): optional native dialog lifecycle, Linux/BSD desktop appearance observation and browser download ownership; application policy stays in the apps.
 
 - [`craft-aep`](crates/aep/README.md): After Effects projects: the `.aep` (RIFX) and `.aepx`

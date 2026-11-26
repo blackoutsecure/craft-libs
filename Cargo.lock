@@ -84,6 +84,7 @@ dependencies = [
  "cipher 0.5.2",
  "cpubits",
  "cpufeatures 0.3.1",
+ "zeroize",
 ]
 
 [[package]]
@@ -711,6 +712,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa"
 dependencies = [
  "hybrid-array",
+ "zeroize",
 ]
 
 [[package]]
@@ -1011,6 +1013,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cfb"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fef29b910ef2b9dbecc60168d1568d643c633b0518af970c17e83bd5f6e2c94f"
+dependencies = [
+ "fnv",
+ "uuid",
+ "web-time",
+]
+
+[[package]]
 name = "cfb-mode"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1092,8 +1105,10 @@ version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
 dependencies = [
+ "block-buffer 0.12.1",
  "crypto-common 0.2.2",
  "inout 0.2.6",
+ "zeroize",
 ]
 
 [[package]]
@@ -1548,7 +1563,7 @@ dependencies = [
 name = "craft-doc-binary"
 version = "0.1.0"
 dependencies = [
- "cfb",
+ "cfb 0.15.0",
  "chrono",
  "craft-cfb",
  "craft-codepage",
@@ -2002,6 +2017,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-intunewin"
+version = "0.1.0"
+dependencies = [
+ "aes 0.9.4",
+ "base64 0.23.1",
+ "cbc",
+ "craft-xml",
+ "craft-zip",
+ "getrandom 0.3.4",
+ "hmac 0.13.0",
+ "msi",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+ "zeroize",
+ "zip",
+]
+
+[[package]]
 name = "craft-jmap"
 version = "0.1.0"
 dependencies = [
@@ -2419,6 +2454,18 @@ dependencies = [
  "sha3 0.12.0",
  "thiserror 2.0.21",
  "zeroize",
+]
+
+[[package]]
+name = "craft-pkg"
+version = "0.1.0"
+dependencies = [
+ "craft-xar",
+ "craft-xml",
+ "flate2",
+ "sha1 0.11.0",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2848,6 +2895,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-udif"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "craft-plist",
+ "crc32fast",
+ "flate2",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "craft-ui"
 version = "0.1.0"
 dependencies = [
@@ -3014,6 +3073,18 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "craft-xar"
+version = "0.1.0"
+dependencies = [
+ "craft-xml",
+ "flate2",
+ "sha1 0.11.0",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3539,6 +3610,7 @@ dependencies = [
  "const-oid 0.10.3",
  "crypto-common 0.2.2",
  "ctutils",
+ "zeroize",
 ]
 
 [[package]]
@@ -6256,6 +6328,18 @@ checksum = "bb85c154ba489f01b25c0d36ae69a87e4a1c73a72631fc6c0eb6dde34a73e44b"
 dependencies = [
  "num-traits",
  "pxfm",
+]
+
+[[package]]
+name = "msi"
+version = "0.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d152e3015f63c656d51617047e0516ffa055874fc11e7bdbda83b7a96cb84354"
+dependencies = [
+ "byteorder",
+ "cfb 0.16.0",
+ "encoding_rs",
+ "uuid",
 ]
 
 [[package]]

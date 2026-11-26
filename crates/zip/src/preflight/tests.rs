@@ -6,6 +6,7 @@
 
 use crate::Budget;
 use crate::preflight::{self as zip, Directory, Error, Limits, MAX_PREALLOCATION, ReadError};
+use std::io::{Cursor, Read, Seek, SeekFrom};
 
 /// Limits wide enough that only the case under test can trip them.
 fn roomy() -> Limits {
@@ -96,6 +97,41 @@ fn archive_with_padding(pad: usize) -> Vec<u8> {
     out.extend_from_slice(&u32::try_from(directory_at).unwrap_or(0).to_le_bytes());
     out.extend_from_slice(&0u16.to_le_bytes());
     out
+}
+
+#[test]
+fn seekable_preflight_bounds_reads_and_rejects_bad_metadata() {
+    struct Counted {
+        inner: Cursor<Vec<u8>>,
+        read: usize,
+    }
+    impl Read for Counted {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let size = self.inner.read(buf)?;
+            self.read += size;
+            Ok(size)
+        }
+    }
+    impl Seek for Counted {
+        fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+            self.inner.seek(position)
+        }
+    }
+    let bytes = archive_with_padding(1024 * 1024);
+    let expected = zip::preflight(&bytes, roomy()).unwrap();
+    let mut counted = Counted { inner: Cursor::new(bytes.clone()), read: 0 };
+    assert_eq!(zip::preflight_seekable(&mut counted, roomy()).unwrap(), expected);
+    assert!(counted.read < 70_000);
+    assert!(zip::preflight_seekable(&mut Cursor::new(bytes.clone()), Limits { max_entries: 0, ..roomy() }).is_err());
+    assert!(zip::preflight_seekable(&mut Cursor::new(bytes.clone()), Limits { max_central_directory_bytes: 0, ..roomy() }).is_err());
+    assert!(zip::preflight_seekable(&mut Cursor::new(bytes.clone()), Limits { max_name_bytes: 1, ..roomy() }).is_err());
+
+    let mut wrong_offset = bytes;
+    let eocd = wrong_offset.len() - 22;
+    wrong_offset[eocd + 16..eocd + 20].copy_from_slice(&0u32.to_le_bytes());
+    assert!(zip::preflight_seekable(&mut Cursor::new(wrong_offset), roomy()).is_err());
+    assert!(zip::preflight_seekable(&mut Cursor::new(zip64_archive(&[b"test"])), roomy()).is_err());
+    assert!(zip::preflight_seekable(&mut Cursor::new(vec![0; 10]), roomy()).is_err());
 }
 
 /// A ZIP64 archive holding `names`: the entries, then the ZIP64 end record, its locator and the

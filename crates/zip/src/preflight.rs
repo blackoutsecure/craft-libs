@@ -12,7 +12,7 @@
 //! Format"); no third-party code is involved.
 
 use std::fmt;
-use std::io::Read;
+use std::io::{self, Read, Seek, SeekFrom};
 
 use crate::{Budget, Exceeded};
 
@@ -209,6 +209,56 @@ pub fn preflight(bytes: &[u8], limits: Limits) -> Result<Directory, Error> {
     let end = usize::try_from(directory_end).map_err(|_| Error::Invalid("central-directory end does not fit this platform"))?;
 
     walk_directory(bytes, start, end, directory.entries, limits.max_name_bytes)?;
+    Ok(Directory { entries: directory.entries, central_directory_bytes: directory.size })
+}
+
+/// Errors while preflighting a seekable classic ZIP.
+#[derive(Debug, thiserror::Error)]
+pub enum SeekError {
+    /// Archive structure or the caller's limits were rejected.
+    #[error(transparent)]
+    Structure(#[from] Error),
+    /// The archive could not be read or sought.
+    #[error(transparent)]
+    Io(#[from] io::Error),
+}
+
+/// Preflight a seekable classic ZIP by reading only a bounded tail and central directory.
+///
+/// ZIP64 is deliberately unsupported by this narrower API. Central-directory allocation is
+/// capped at 8 MiB even when the caller permits more. The archive must remain unchanged between
+/// this check and indexing, and the caller must still check overlaps, duplicate names, and actual
+/// decompressed sizes. The input's final seek position is unspecified.
+pub fn preflight_seekable(reader: &mut (impl Read + Seek), limits: Limits) -> Result<Directory, SeekError> {
+    const MAX_DIRECTORY: u64 = 8 * 1024 * 1024;
+    let length = reader.seek(SeekFrom::End(0))?;
+    let suffix_len = length.min((EOCD_LEN + MAX_COMMENT_LEN + ZIP64_LOCATOR_LEN) as u64);
+    let suffix_start = length - suffix_len;
+    reader.seek(SeekFrom::Start(suffix_start))?;
+    let mut suffix = vec![0_u8; usize::try_from(suffix_len).map_err(|_| Error::Invalid("end-record window does not fit"))?];
+    reader.read_exact(&mut suffix)?;
+    let eocd_at = find_end_record(&suffix)?;
+    if eocd_at.checked_sub(ZIP64_LOCATOR_LEN).is_some_and(|at| signature_at(&suffix, at, ZIP64_LOCATOR_SIGNATURE)) {
+        return Err(Error::Invalid("ZIP64 is unsupported by seekable preflight").into());
+    }
+    let directory = end_record_totals(&suffix, eocd_at)?;
+    if directory.entries > limits.max_entries {
+        return Err(Error::TooManyEntries { actual: directory.entries, limit: limits.max_entries }.into());
+    }
+    let directory_limit = limits.max_central_directory_bytes.min(MAX_DIRECTORY);
+    if directory.size > directory_limit {
+        return Err(Error::CentralDirectoryTooLarge { actual: directory.size, limit: directory_limit }.into());
+    }
+    let directory_end = directory.offset.checked_add(directory.size).ok_or(Error::Invalid("central-directory offset overflow"))?;
+    let end_record_at = suffix_start.checked_add(eocd_at as u64).ok_or(Error::Invalid("end-record offset overflow"))?;
+    if directory_end != end_record_at {
+        return Err(Error::Invalid("central-directory offset and size do not reach the end records").into());
+    }
+    let size = usize::try_from(directory.size).map_err(|_| Error::Invalid("central-directory size does not fit"))?;
+    let mut bytes = vec![0_u8; size];
+    reader.seek(SeekFrom::Start(directory.offset))?;
+    reader.read_exact(&mut bytes)?;
+    walk_directory(&bytes, 0, size, directory.entries, limits.max_name_bytes)?;
     Ok(Directory { entries: directory.entries, central_directory_bytes: directory.size })
 }
 
